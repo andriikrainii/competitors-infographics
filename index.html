@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPC Competitive Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#F1F3F5;color:#1a1a2e;}
+
+/* Header */
+.hdr{background:linear-gradient(135deg,#1a1a2e 0%,#2D1B69 100%);color:#fff;padding:28px 40px 20px;}
+.hdr h1{font-size:26px;font-weight:700;letter-spacing:-0.3px;} .hdr h1 span{color:#A78BFA;}
+.hdr p{font-size:13px;opacity:.7;margin-top:4px;}
+.kpis{display:flex;gap:14px;margin-top:16px;flex-wrap:wrap;}
+.kpi{background:rgba(255,255,255,.1);border-radius:10px;padding:12px 18px;min-width:120px;backdrop-filter:blur(8px);}
+.kpi b{font-size:22px;font-weight:700;color:#A78BFA;display:block;}
+.kpi small{font-size:10px;opacity:.55;text-transform:uppercase;letter-spacing:.5px;}
+
+/* Nav tabs */
+.nav{display:flex;gap:6px;padding:18px 40px 0;max-width:1600px;margin:0 auto;flex-wrap:wrap;}
+.nav-btn{padding:9px 18px;border-radius:8px 8px 0 0;cursor:pointer;font-size:12px;font-weight:600;
+  background:#E5E7EB;color:#6B7280;border:none;transition:all .2s;white-space:nowrap;}
+.nav-btn.act{background:#fff;color:#1a1a2e;box-shadow:0 -2px 8px rgba(0,0,0,.06);}
+.nav-btn:hover:not(.act){background:#D1D5DB;}
+
+/* Content */
+.wrap{padding:0 40px 40px;max-width:1600px;margin:0 auto;}
+.card{background:#fff;border-radius:0 12px 12px 12px;padding:24px 28px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #E8ECF0;}
+.card h3{font-size:15px;font-weight:600;color:#374151;margin-bottom:2px;}
+.card .sub{font-size:12px;color:#9CA3AF;margin-bottom:14px;}
+.cw{position:relative;height:520px;}
+
+/* Legend */
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;padding-top:10px;border-top:1px solid #F3F4F6;font-size:12px;color:#6B7280;}
+.leg i{width:11px;height:11px;border-radius:50%;display:inline-block;vertical-align:-1px;margin-right:4px;}
+
+/* Insight strip */
+.ins{display:flex;gap:10px;padding:12px 40px;max-width:1600px;margin:0 auto;flex-wrap:wrap;}
+.ins div{background:#fff;border-radius:8px;padding:9px 14px;border-left:3px solid #7C3AED;font-size:12px;color:#374151;flex:1;min-width:200px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+.ins strong{color:#1a1a2e;}
+
+/* Data table */
+.dtbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:16px;}
+.dtbl th{text-align:left;padding:6px 8px;border-bottom:2px solid #E5E7EB;font-size:10px;text-transform:uppercase;color:#9CA3AF;letter-spacing:.5px;position:sticky;top:0;background:#fff;cursor:pointer;}
+.dtbl th:hover{color:#374151;}
+.dtbl td{padding:5px 8px;border-bottom:1px solid #F3F4F6;}
+.dtbl tr:hover td{background:#F9FAFB;}
+.dtbl .cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px;}
+.badge{display:inline-block;padding:1px 7px;border-radius:4px;font-size:9px;font-weight:600;}
+.b-crit{background:#FEE2E2;color:#991B1B;} .b-high{background:#FEF3C7;color:#92400E;}
+.b-med{background:#DBEAFE;color:#1E40AF;} .b-low{background:#F3F4F6;color:#6B7280;}
+
+.note{font-size:10px;color:#9CA3AF;margin-top:10px;}
+
+@media(max-width:900px){.wrap,.nav,.ins,.hdr{padding-left:16px;padding-right:16px;}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>MPC — <span>Competitive Intelligence Dashboard</span></h1>
+  <p>16 companies · 6 matrix views · All competitive positioning data in one place</p>
+  <div class="kpis">
+    <div class="kpi"><b>16</b><small>Companies</small></div>
+    <div class="kpi"><b>$55.8M</b><small>Total Raised</small></div>
+    <div class="kpi"><b>2.7M</b><small>Combined Traffic</small></div>
+    <div class="kpi"><b>~213K</b><small>Total Users (known)</small></div>
+    <div class="kpi"><b>$0–$99</b><small>Price Range /mo</small></div>
+    <div class="kpi"><b>6</b><small>Matrix Views</small></div>
+  </div>
+</div>
+
+<div class="ins" id="insightBar">
+  <div><strong>Most funded:</strong> Polsia — $30M at $250M valuation. ICP: aspiring solo entrepreneurs with no technical skills who want AI to build and run a company from scratch</div>
+  <div><strong>Largest user base:</strong> AI Cofounder — 70K founders on platform, built on $149 one-time freemium model. ICP: budget-conscious aspiring founders (India-heavy, $10–60K income) seeking structured idea-to-MVP validation</div>
+  <div><strong>Biggest audience:</strong> Polsia — 1.19M monthly visits. ICP: non-technical solo entrepreneurs attracted to the passive income narrative, driven by viral X/Twitter posts and the public /live dashboard showing AI running 6,500+ companies</div>
+</div>
+
+<div class="nav" id="navBar">
+  <button class="nav-btn act" data-v="fa">Funding × Autonomy</button>
+  <button class="nav-btn" data-v="fs">Funding × Scope</button>
+  <button class="nav-btn" data-v="ft">Funding × Traffic</button>
+  <button class="nav-btn" data-v="ac">Autonomy × Customers</button>
+  <button class="nav-btn" data-v="ap">Autonomy × Price</button>
+  <button class="nav-btn" data-v="as">Autonomy × Scope</button>
+  <button class="nav-btn" data-v="tbl">Data Table</button>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h3 id="cTitle">Funding Raised vs AI Autonomy Level</h3>
+    <div class="sub" id="cSub">X = funding (log scale) · Y = autonomy (0–100%) · Bubble = traffic</div>
+    <div class="cw" id="chartArea"><canvas id="bc"></canvas></div>
+    <div id="tableArea" style="display:none;max-height:540px;overflow-y:auto;"></div>
+    <div class="leg" id="legArea">
+      <span><i style="background:#1E293B"></i>AI-Run Business</span>
+      <span><i style="background:#3B82F6"></i>AI Co-Builder</span>
+      <span><i style="background:#0D9488"></i>AI Workforce</span>
+      <span><i style="background:#F59E0B"></i>Creative / Design</span>
+      <span><i style="background:#7C3AED;border:2px solid #5B21B6"></i>MPC (You)</span>
+      <span style="margin-left:auto;font-style:italic" id="sizeNote">Bubble size = monthly traffic</span>
+    </div>
+    <div class="note">Confirmed data marked ✓ in tooltips. Estimates derived from traffic × conversion benchmarks. One-time prices annualized to monthly equivalents.</div>
+  </div>
+</div>
+
+<script>
+/* ── Master data ── */
+const D = [
+  {n:"Polsia",       au:55,sc:52,tr:1190000,fu:30000000,fl:"$30M",     cu:7600, pr:49, pl:"$49/mo+20%rev",    cat:0,th:"Critical",vc:1,vp:1},
+  {n:"Twin",         au:68,sc:70,tr:285000, fu:13200000,fl:"€12M",     cu:60000,pr:29, pl:"€20–29/mo",        cat:1,th:"Critical",vc:1,vp:1},
+  {n:"Cofounder",    au:62,sc:76,tr:45500,  fu:8700000, fl:"$8.7M",    cu:3000, pr:35, pl:"$20–50/mo",        cat:1,th:"High",    vc:0,vp:1},
+  {n:"Feltsense",    au:32,sc:30,tr:6900,   fu:5100000, fl:"$5.1M",    cu:50,   pr:null,pl:"Pre-launch",      cat:1,th:"Medium",  vc:0,vp:0},
+  {n:"NanoCorp",     au:88,sc:90,tr:14900,  fu:500000,  fl:"YC",       cu:1000, pr:15, pl:"Freemium+credits", cat:0,th:"Medium",  vc:0,vp:0},
+  {n:"AI Cofounder", au:60,sc:68,tr:134000, fu:0,       fl:"Boot.",    cu:70000,pr:12, pl:"$149 one-time",    cat:1,th:"High",    vc:1,vp:1},
+  {n:"BuildThisNow", au:50,sc:62,tr:10600,  fu:0,       fl:"Boot.",    cu:800,  pr:7,  pl:"$79 one-time",     cat:1,th:"Medium",  vc:0,vp:1},
+  {n:"Paperclip",    au:26,sc:25,tr:456000, fu:0,       fl:"Boot.",    cu:10000,pr:0,  pl:"Free / OSS",       cat:3,th:"Low",     vc:0,vp:1},
+  {n:"Acris",        au:45,sc:45,tr:1600,   fu:0,       fl:"Boot.",    cu:100,  pr:30, pl:"~$30/mo (est.)",   cat:2,th:"Low",     vc:0,vp:0},
+  {n:"Masinov",      au:85,sc:85,tr:3200,   fu:0,       fl:"Boot.",    cu:500,  pr:5,  pl:"$29 guides",       cat:0,th:"Medium",  vc:0,vp:1},
+  {n:"Felix Craft",  au:78,sc:80,tr:103000, fu:0,       fl:"N/A",      cu:3000, pr:5,  pl:"$29 guides",       cat:0,th:"Medium",  vc:0,vp:1},
+  {n:"ClawMart",     au:72,sc:72,tr:112000, fu:0,       fl:"N/A",      cu:8000, pr:15, pl:"$5–50 mktplace",   cat:0,th:"Medium",  vc:0,vp:0},
+  {n:"IdeaBrowser",  au:18,sc:15,tr:306000, fu:0,       fl:"N/A",      cu:30000,pr:99, pl:"$999–1499/yr",     cat:3,th:"Low",     vc:0,vp:1},
+  {n:"Polylogue",    au:22,sc:20,tr:13600,  fu:0,       fl:"N/A",      cu:300,  pr:10, pl:"$10/mo (AI seats)",cat:3,th:"Low",     vc:0,vp:1},
+  {n:"Teamly",       au:38,sc:38,tr:2700,   fu:0,       fl:"N/A",      cu:100,  pr:40, pl:"~$40/mo (est.)",   cat:2,th:"Low",     vc:0,vp:0},
+  {n:"MPC (You)",    au:58,sc:65,tr:0,      fu:0,       fl:"Pre",      cu:0,    pr:null,pl:"TBD",             cat:4,th:"—",       vc:1,vp:0}
+];
+
+const CN = ["AI-Run Business","AI Co-Builder","AI Workforce","Creative/Design","MPC (You)"];
+const CC = [
+  {bg:"rgba(30,41,59,.75)",  br:"#1E293B"},
+  {bg:"rgba(59,130,246,.7)", br:"#3B82F6"},
+  {bg:"rgba(13,148,136,.7)", br:"#0D9488"},
+  {bg:"rgba(245,158,11,.7)", br:"#F59E0B"},
+  {bg:"rgba(124,58,237,.85)",br:"#7C3AED"}
+];
+const THC = {"Critical":"b-crit","High":"b-high","Medium":"b-med","Low":"b-low","—":"b-low"};
+
+function R(t){ return t<=0?6:Math.max(6,Math.min(36,4+Math.sqrt(t)/30)); }
+function fmt(v){ if(v>=1e6)return(v/1e6).toFixed(1)+'M'; if(v>=1e3)return(v/1e3).toFixed(v>=1e4?0:1)+'K'; return v.toString(); }
+
+/* ── View configs ── */
+const VIEWS = {
+  fa: {
+    title: "Funding Raised vs AI Autonomy Level",
+    sub: "X = funding (log scale) · Y = autonomy (0–100%) · Bubble = traffic",
+    xKey: "fu_log", yKey: "au", sizeKey: "tr",
+    xLabel: "Funding Raised (USD, log)", yLabel: "AI Autonomy Level (%)",
+    xMin:50, xMax:1e8, yMin:0, yMax:100, xLog:true, yLog:false,
+    xTick: v=>{if([100,1e3,1e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8].includes(v)){return v<1e3?'$'+v:v<1e6?'$'+v/1e3+'K':'$'+v/1e6+'M';}return'';},
+    xTicks:[100,1e3,1e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8],
+    yTick: v=>v+'%', yStep:10,
+    insights: [
+      "<strong>Most funded:</strong> Polsia — $30M at $250M valuation. ICP: non-technical solo entrepreneurs wanting AI to build and run a company from scratch",
+      "<strong>Gap at $10–30M:</strong> No competitor between $8.7M (Cofounder) and $30M (Polsia) — open Series A/B territory",
+      "<strong>Bootstrapped spread:</strong> 5 bootstrapped companies cover the full autonomy spectrum — funding doesn't predict autonomy level"
+    ]
+  },
+  fs: {
+    title: "Funding Raised vs Product Scope",
+    sub: "X = funding (log scale) · Y = scope (0–100%) · Bubble = traffic",
+    xKey: "fu_log", yKey: "sc", sizeKey: "tr",
+    xLabel: "Funding Raised (USD, log)", yLabel: "Product Scope (%)",
+    xMin:50, xMax:1e8, yMin:0, yMax:100, xLog:true, yLog:false,
+    xTick: v=>{if([100,1e3,1e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8].includes(v)){return v<1e3?'$'+v:v<1e6?'$'+v/1e3+'K':'$'+v/1e6+'M';}return'';},
+    xTicks:[100,1e3,1e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8],
+    yTick: v=>v+'%', yStep:10,
+    insights: [
+      "<strong>Most funded:</strong> Polsia ($30M) at 52% scope — investors backed the 'AI builds from scratch' narrative, not the broadest product",
+      "<strong>NanoCorp anomaly:</strong> YC-backed at 90% scope — most ambitious vision with least funding among funded players",
+      "<strong>Narrow tools unfunded:</strong> IdeaBrowser (15%) and Polylogue (20%) have zero external funding — VCs prefer broader platforms"
+    ]
+  },
+  ft: {
+    title: "Funding Raised vs Monthly Traffic",
+    sub: "X = funding (log scale) · Y = traffic (log scale) · Bubble = autonomy level",
+    xKey: "fu_log", yKey: "tr_log", sizeKey: "au_r",
+    xLabel: "Funding Raised (USD, log)", yLabel: "Monthly Traffic (log)",
+    xMin:50, xMax:1e8, yMin:500, yMax:3e6, xLog:true, yLog:true,
+    xTick: v=>{if([100,1e3,1e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8].includes(v)){return v<1e3?'$'+v:v<1e6?'$'+v/1e3+'K':'$'+v/1e6+'M';}return'';},
+    xTicks:[100,1e3,1e4,1e5,5e5,1e6,5e6,1e7,5e7,1e8],
+    yTick: v=>{if([1e3,5e3,1e4,5e4,1e5,5e5,1e6].includes(v))return fmt(v);return'';},
+    yTicks:[1e3,5e3,1e4,5e4,1e5,5e5,1e6],
+    insights: [
+      "<strong>Biggest audience:</strong> Polsia — 1.19M/mo visits. ICP: non-technical solo entrepreneurs, driven by viral X/Twitter posts and the /live dashboard showing 6,500+ AI-run companies",
+      "<strong>Money ≠ traffic:</strong> Paperclip (free, 456K) and IdeaBrowser (free, 306K) outperform most funded competitors without spending a dollar",
+      "<strong>Funding efficiency:</strong> Feltsense ($5.1M) has just 6.9K visits — worst funding-to-traffic ratio. Polsia ($30M) converts funding into proportional traffic"
+    ]
+  },
+  ac: {
+    title: "AI Autonomy Level vs Customer Base Size",
+    sub: "X = autonomy (0–100%) · Y = customers/users (log scale) · Bubble = traffic",
+    xKey: "au", yKey: "cu_log", sizeKey: "tr",
+    xLabel: "AI Autonomy Level (%)", yLabel: "Customer / User Base (log)",
+    xMin:0, xMax:100, yMin:8, yMax:2e5, xLog:false, yLog:true,
+    xTick: v=>v+'%', xStep:10,
+    yTick: v=>{if([10,50,100,500,1e3,5e3,1e4,5e4,1e5].includes(v))return v>=1e3?v/1e3+'K':v;return'';},
+    yTicks:[10,50,100,500,1e3,5e3,1e4,5e4,1e5],
+    insights: [
+      "<strong>Largest user base:</strong> AI Cofounder — 70K founders. ICP: budget-conscious aspiring founders (India-heavy, $10–60K income) seeking structured idea-to-MVP validation at $149 one-time",
+      "<strong>High-autonomy, low base:</strong> NanoCorp (88% auto, ~1K users) and Masinov (85%, ~500) — bleeding edge attracts few",
+      "<strong>IdeaBrowser outlier:</strong> Lowest autonomy (18%) but 30K users — idea validation is a mass-market need"
+    ]
+  },
+  ap: {
+    title: "AI Autonomy Level vs Average Subscription Price",
+    sub: "X = autonomy (0–100%) · Y = monthly price in USD (log scale) · Bubble = traffic",
+    xKey: "au", yKey: "pr_log", sizeKey: "tr",
+    xLabel: "AI Autonomy Level (%)", yLabel: "Avg Monthly Price — USD (log)",
+    xMin:0, xMax:100, yMin:.2, yMax:200, xLog:false, yLog:true,
+    xTick: v=>v+'%', xStep:10,
+    yTick: v=>{if([.5,1,2,5,10,20,50,100,200].includes(v))return'$'+v;return'';},
+    yTicks:[.5,1,2,5,10,20,50,100,200],
+    insights: [
+      "<strong>Most funded charges premium:</strong> Polsia ($30M raised) charges $49/mo + 20% rev share — the only player monetizing at scale with $10M ARR in 5 months",
+      "<strong>High-auto is cheap:</strong> Felix Craft, Masinov, NanoCorp all under $15/mo — proving concept, not monetizing yet",
+      "<strong>MPC opportunity:</strong> $25–40/mo at 58% autonomy — underserved pricing zone between free tools and Polsia's $49"
+    ]
+  },
+  as: {
+    title: "AI Autonomy Level vs Product Scope",
+    sub: "X = autonomy (0–100%) · Y = scope (0–100%) · Bubble = traffic",
+    xKey: "au", yKey: "sc", sizeKey: "tr",
+    xLabel: "AI Autonomy Level (%)", yLabel: "Product Scope (%)",
+    xMin:0, xMax:100, yMin:0, yMax:100, xLog:false, yLog:false,
+    xTick: v=>v+'%', yTick: v=>v+'%', xStep:10, yStep:10,
+    insights: [
+      "<strong>Most funded:</strong> Polsia ($30M) sits at 55% autonomy, 52% scope — mid-range positioning, not the broadest or most autonomous product",
+      "<strong>Biggest audience:</strong> Polsia (1.19M/mo) — ICP: aspiring solo entrepreneurs with no tech skills, attracted to the passive-income narrative and the viral /live dashboard",
+      "<strong>Largest user base:</strong> AI Cofounder (70K) — ICP: budget-conscious founders in emerging markets using the free-to-$149 funnel for structured idea validation"
+    ]
+  }
+};
+
+/* ── Chart engine ── */
+let chart = null, curView = 'fa';
+
+function getVal(d, key) {
+  if (key === 'fu_log') return d.fu > 0 ? d.fu : (d.fl==='Boot.'?800:(d.fl==='YC'?5e5:300+Math.random()*400));
+  if (key === 'tr_log') return Math.max(d.tr, 800);
+  if (key === 'cu_log') return Math.max(d.cu, 10);
+  if (key === 'pr_log') return d.pr !== null ? Math.max(d.pr, 0.3) : null;
+  if (key === 'au_r') return 6 + d.au / 4;
+  return d[key];
+}
+
+function buildDS(v) {
+  const cfg = VIEWS[v], g = {};
+  D.forEach(d => {
+    const xV = getVal(d, cfg.xKey), yV = getVal(d, cfg.yKey);
+    if (xV === null || yV === null) return;
+    const rV = cfg.sizeKey === 'tr' ? R(d.tr) : (cfg.sizeKey === 'au_r' ? 6 + d.au/4 : 8);
+    if (!g[d.cat]) g[d.cat] = [];
+    g[d.cat].push({ x:xV, y:yV, r:rV, name:d.n, au:d.au, sc:d.sc, tr:d.tr, fu:d.fu, fl:d.fl,
+      cu:d.cu, pr:d.pr, pl:d.pl, th:d.th, vc:d.vc, vp:d.vp });
+  });
+  return Object.entries(g).map(([k, pts]) => ({
+    label: CN[k], data: pts,
+    backgroundColor: CC[k].bg, borderColor: CC[k].br,
+    borderWidth: +k === 4 ? 3 : 1.5, hoverBorderWidth: 3
+  }));
+}
+
+function render(v) {
+  curView = v;
+  const cfg = VIEWS[v];
+
+  document.getElementById('cTitle').textContent = cfg.title;
+  document.getElementById('cSub').textContent = cfg.sub;
+  document.getElementById('sizeNote').textContent =
+    cfg.sizeKey === 'au_r' ? 'Bubble size = autonomy level' : 'Bubble size = monthly traffic';
+
+  // Insights
+  document.getElementById('insightBar').innerHTML = cfg.insights.map(h => '<div>' + h + '</div>').join('');
+
+  // Show chart, hide table
+  document.getElementById('chartArea').style.display = 'block';
+  document.getElementById('tableArea').style.display = 'none';
+  document.getElementById('legArea').style.display = 'flex';
+
+  const ctx = document.getElementById('bc');
+  if (chart) chart.destroy();
+
+  const xOpts = cfg.xLog
+    ? { type:'logarithmic', min:cfg.xMin, max:cfg.xMax,
+        title:{display:true, text:cfg.xLabel, font:{size:13,weight:'600'}, color:'#374151'},
+        ticks:{callback:cfg.xTick, font:{size:11}, color:'#9CA3AF', maxRotation:0},
+        afterBuildTicks: cfg.xTicks ? (a => { a.ticks = cfg.xTicks.map(v=>({value:v})); }) : undefined,
+        grid:{color:'#F3F4F6'} }
+    : { min:cfg.xMin, max:cfg.xMax,
+        title:{display:true, text:cfg.xLabel, font:{size:13,weight:'600'}, color:'#374151'},
+        ticks:{stepSize:cfg.xStep, callback:cfg.xTick, font:{size:11}, color:'#9CA3AF'},
+        grid:{color:'#F3F4F6'} };
+
+  const yOpts = cfg.yLog
+    ? { type:'logarithmic', min:cfg.yMin, max:cfg.yMax,
+        title:{display:true, text:cfg.yLabel, font:{size:13,weight:'600'}, color:'#374151'},
+        ticks:{callback:cfg.yTick, font:{size:11}, color:'#9CA3AF'},
+        afterBuildTicks: cfg.yTicks ? (a => { a.ticks = cfg.yTicks.map(v=>({value:v})); }) : undefined,
+        grid:{color:'#F3F4F6'} }
+    : { min:cfg.yMin, max:cfg.yMax,
+        title:{display:true, text:cfg.yLabel, font:{size:13,weight:'600'}, color:'#374151'},
+        ticks:{stepSize:cfg.yStep, callback:cfg.yTick, font:{size:11}, color:'#9CA3AF'},
+        grid:{color:'#F3F4F6'} };
+
+  chart = new Chart(ctx, {
+    type: 'bubble',
+    data: { datasets: buildDS(v) },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      layout:{padding:{top:18,right:28,bottom:6,left:6}},
+      scales: { x: xOpts, y: yOpts },
+      plugins: {
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(26,26,46,.95)', titleFont:{size:14,weight:'700'},
+          bodyFont:{size:12}, padding:14, cornerRadius:8,
+          callbacks:{
+            title: c => c[0].raw.name,
+            label: c => {
+              const d = c.raw;
+              return [
+                'Category: ' + c.dataset.label,
+                'Autonomy: ' + d.au + '%',
+                'Scope: ' + d.sc + '%',
+                'Traffic: ' + (d.tr>0 ? fmt(d.tr)+'/mo' : 'N/A'),
+                'Funding: ' + d.fl,
+                'Customers: ' + (d.cu>0 ? fmt(d.cu) : 'Pre-launch') + (d.vc?' ✓':' (est.)'),
+                'Pricing: ' + d.pl + (d.vp?' ✓':''),
+                'Threat: ' + d.th
+              ];
+            }
+          }
+        }
+      },
+      animation:{duration:600, easing:'easeOutQuart'}
+    },
+    plugins: [{
+      id:'lbl', afterDatasetsDraw(ch){
+        const cx = ch.ctx;
+        ch.data.datasets.forEach((ds,di) => {
+          ch.getDatasetMeta(di).data.forEach((el,i) => {
+            cx.save();
+            cx.font = '600 10px -apple-system,sans-serif';
+            cx.fillStyle = '#374151';
+            cx.textAlign = 'center';
+            const nm = ds.data[i].name;
+            cx.fillText(nm.length>13 ? nm.slice(0,11)+'…' : nm, el.x, el.y + el.options.radius + 13);
+            cx.restore();
+          });
+        });
+      }
+    },{
+      id:'cross', beforeDatasetsDraw(ch){
+        if (v==='ft') return; // no crosshair for funding×traffic
+        const cx=ch.ctx, xA=ch.scales.x, yA=ch.scales.y;
+        cx.save(); cx.setLineDash([4,4]); cx.strokeStyle='#E5E7EB'; cx.lineWidth=1;
+        if (!cfg.xLog) {
+          const mx = xA.getPixelForValue(50);
+          cx.beginPath(); cx.moveTo(mx,yA.top); cx.lineTo(mx,yA.bottom); cx.stroke();
+        }
+        cx.restore();
+      }
+    }]
+  });
+}
+
+/* ── Data table ── */
+function renderTable() {
+  curView = 'tbl';
+  document.getElementById('chartArea').style.display = 'none';
+  document.getElementById('tableArea').style.display = 'block';
+  document.getElementById('legArea').style.display = 'none';
+  document.getElementById('cTitle').textContent = 'Full Competitor Data Table';
+  document.getElementById('cSub').textContent = 'Click any column header to sort. All 16 companies with complete metrics.';
+  document.getElementById('insightBar').innerHTML =
+    '<div><strong>Sortable table:</strong> Click headers to sort ascending/descending — find patterns across all dimensions at once</div>';
+
+  const catColors = ['#1E293B','#3B82F6','#0D9488','#F59E0B','#7C3AED'];
+  let sortCol = 'au', sortDir = -1;
+
+  function draw() {
+    const sorted = [...D].sort((a,b) => {
+      let av = a[sortCol], bv = b[sortCol];
+      if (av === null) av = -1; if (bv === null) bv = -1;
+      return sortDir * (av - bv);
+    });
+
+    let h = '<table class="dtbl"><thead><tr>';
+    const cols = [
+      {k:'n',l:'Company',w:'130px'},{k:'cat',l:'Category',w:'110px'},
+      {k:'au',l:'Autonomy'},{k:'sc',l:'Scope'},{k:'tr',l:'Traffic'},
+      {k:'fu',l:'Funding'},{k:'cu',l:'Customers'},{k:'pr',l:'Price/mo'},
+      {k:'th',l:'Threat'}
+    ];
+    cols.forEach(c => {
+      const arrow = sortCol===c.k ? (sortDir>0?'↑':'↓') : '';
+      h += '<th data-s="'+c.k+'" '+(c.w?'style="width:'+c.w+'"':'')+'>'+c.l+' '+arrow+'</th>';
+    });
+    h += '</tr></thead><tbody>';
+
+    sorted.forEach(d => {
+      h += '<tr>';
+      h += '<td><strong>'+d.n+'</strong></td>';
+      h += '<td><span class="cat-dot" style="background:'+catColors[d.cat]+'"></span>'+CN[d.cat]+'</td>';
+      h += '<td>'+d.au+'%</td>';
+      h += '<td>'+d.sc+'%</td>';
+      h += '<td>'+(d.tr>0?fmt(d.tr):'—')+'</td>';
+      h += '<td>'+d.fl+'</td>';
+      h += '<td>'+(d.cu>0?fmt(d.cu)+(d.vc?' ✓':''):'—')+'</td>';
+      h += '<td>'+(d.pr!==null?d.pl:'—')+'</td>';
+      h += '<td><span class="badge '+THC[d.th]+'">'+d.th+'</span></td>';
+      h += '</tr>';
+    });
+    h += '</tbody></table>';
+
+    document.getElementById('tableArea').innerHTML = h;
+    document.querySelectorAll('.dtbl th').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.dataset.s;
+        if (sortCol===k) sortDir *= -1;
+        else { sortCol = k; sortDir = -1; }
+        draw();
+      });
+    });
+  }
+  draw();
+}
+
+/* ── Nav ── */
+document.getElementById('navBar').addEventListener('click', e => {
+  const btn = e.target.closest('.nav-btn');
+  if (!btn) return;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('act'));
+  btn.classList.add('act');
+  const v = btn.dataset.v;
+  if (v === 'tbl') renderTable();
+  else render(v);
+});
+
+render('fa');
+</script>
+</body>
+</html>
